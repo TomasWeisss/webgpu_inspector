@@ -18,6 +18,21 @@ function build(name, input, dst, file, copyFiles, watchInclude) {
     },
     plugins: [
       {
+        name: "wgsl-loader",
+        resolveId(id, importer) {
+          if (id.endsWith('.wgsl')) {
+            return path.resolve(path.dirname(importer), id);
+          }
+        },
+        load(id) {
+          if (id.endsWith('.wgsl')) {
+            this.addWatchFile(id);
+            const code = readFileSync(id, 'utf-8');
+            return `export default ${JSON.stringify(code)};`;
+          }
+        }
+      },
+      {
         name: "stringer",
         resolveId(id, importer) {
           if (id === "webgpu_inspector_core_func") {
