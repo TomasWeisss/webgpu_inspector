@@ -1,5 +1,6 @@
 import { TextureFormatInfo } from "./texture_format_info.js";
-import blitShader from "./shaders/blit_float.wgsl";
+import blitFloatShader from "./shaders/blit_float.wgsl";
+import blitUIntShader from "./shaders/blit_uint.wgsl";
 import blit3dShader from "./shaders/blit_float_3d.wgsl";
 import multisampleBlitShader from "./shaders/blit_float_ms.wgsl";
 import depthToFloatShader from "./shaders/depth_to_float.wgsl";
@@ -8,7 +9,8 @@ import depthToFloatMultisampleShader from "./shaders/depth_to_float_ms.wgsl";
 export class TextureUtils {
   constructor(device) {
     this.device = device;
-    this.blitShaderModule = device.createShaderModule({ code: blitShader });
+    this.blitFloatShaderModule = device.createShaderModule({ code: blitFloatShader });
+    this.blitUIntShaderModule = device.createShaderModule({ code: blitUIntShader });
     this.blit3dShaderModule = device.createShaderModule({ code: blit3dShader });
     this.multisampleBlitShaderModule = device.createShaderModule({ code: multisampleBlitShader });
     this.depthToFloatShaderModule = device.createShaderModule({ code: depthToFloatShader });
@@ -85,11 +87,18 @@ export class TextureUtils {
     return dst;
   }
 
+  getFormatSampleType(format) {
+    if (format.includes('uint')) return "uint";
+    // if (format.includes('sint')) return 'sint';
+    
+    return "unfilterable-float";
+  }
+  
   blitTexture(srcView, srcFormat, sampleCount, dstView, dstFormat, display, dimension, layer) {
     layer ??= 0;
     dimension ??= "2d";
-    const sampleType = "unfilterable-float";
 
+    const sampleType = this.getFormatSampleType(srcFormat);
     const bgLayoutKey = `${sampleType}#${sampleCount}#${dimension}`;
 
     if (!this.bindGroupLayouts.has(bgLayoutKey)) {
@@ -130,7 +139,10 @@ export class TextureUtils {
     const pipelineKey = `${dstFormat}#${sampleType}#${sampleCount}#${dimension}`;
     let pipeline = this.blitPipelines[pipelineKey];
     if (!pipeline) {
-      const module = sampleCount > 1 ? this.multisampleBlitShaderModule : dimension === "3d" ? this.blit3dShaderModule : this.blitShaderModule;
+      // if (sampleType === "unfilterable-float") {
+      const module = sampleType === "uint" ? this.blitUIntShaderModule : sampleCount > 1 ? this.multisampleBlitShaderModule : dimension === "3d" ? this.blit3dShaderModule : this.blitFloatShaderModule;
+      // }
+
       pipeline = this.device.createRenderPipeline({
         layout: pipelineLayout,
         vertex: {
