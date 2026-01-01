@@ -1,6 +1,7 @@
 import { TextureFormatInfo } from "./texture_format_info.js";
-import blitFloatShader from "./shaders/blit_float.wgsl";
-import blitUIntShader from "./shaders/blit_uint.wgsl";
+import blitShared from "./shaders/blit_shared.wgsl"
+import blitFragFloat from "./shaders/blit_frag_float.wgsl";
+import blitFragUInt from "./shaders/blit_frag_uint.wgsl";
 import blit3dShader from "./shaders/blit_float_3d.wgsl";
 import multisampleBlitShader from "./shaders/blit_float_ms.wgsl";
 import depthToFloatShader from "./shaders/depth_to_float.wgsl";
@@ -9,8 +10,8 @@ import depthToFloatMultisampleShader from "./shaders/depth_to_float_ms.wgsl";
 export class TextureUtils {
   constructor(device) {
     this.device = device;
-    this.blitFloatShaderModule = device.createShaderModule({ code: blitFloatShader });
-    this.blitUIntShaderModule = device.createShaderModule({ code: blitUIntShader });
+    this.blitFloatShaderModule = createModule("BlitFloat", blitShared + blitFragFloat);
+    this.blitUIntShaderModule = createModule("BlitUInt", blitShared + blitFragUInt);
     this.blit3dShaderModule = device.createShaderModule({ code: blit3dShader });
     this.multisampleBlitShaderModule = device.createShaderModule({ code: multisampleBlitShader });
     this.depthToFloatShaderModule = device.createShaderModule({ code: depthToFloatShader });

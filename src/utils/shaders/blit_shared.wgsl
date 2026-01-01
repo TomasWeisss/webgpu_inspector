@@ -6,6 +6,7 @@ struct VertexOutput {
   @builtin(position) position: vec4f,
   @location(0) uv: vec2f
 };
+
 @vertex
 fn vertexMain(@builtin(vertex_index) vertexIndex: u32) -> VertexOutput {
   var output: VertexOutput;
@@ -13,7 +14,7 @@ fn vertexMain(@builtin(vertex_index) vertexIndex: u32) -> VertexOutput {
   output.position = vec4f(posTex[vertexIndex].xy, 0.0, 1.0);
   return output;
 }
-@group(0) @binding(1) var texture: texture_2d<u32>;
+
 struct Display {
   exposure: f32,
   channels: f32,
@@ -24,13 +25,12 @@ struct Display {
   _pad2: f32,
   _pad3: f32
 };
-@group(1) @binding(0) var<uniform> display: Display; 
-@fragment
-fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
-  var coords = vec2<i32>(input.uv * vec2<f32>(textureDimensions(texture)));
-  var value = textureLoad(texture, coords, 0);
-  var color = vec4<f32>(value) / 65535.0;
+@group(1) @binding(0) var<uniform> display: Display;
 
+fn applyDisplayMapping(normalizedColor: vec4f) -> vec4f {
+  var color = normalizedColor;
+  
+  // Expand texture channels
   if (display.numChannels == 1.0) {
     if (display.minRange != display.maxRange) {
       if (color.r < display.minRange) {
@@ -45,7 +45,8 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
   } else if (display.numChannels == 2.0) {
     color = vec4f(color.r, color.g, 0.0, 1.0);
   }
-        
+  
+  // Select channel
   if (display.channels == 1.0) { // R
     var rgb = color.rgb * display.exposure;
     return vec4f(rgb.r, 0.0, 0.0, 1);
@@ -63,8 +64,6 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
     var rgb = vec3f(luminance) * display.exposure;
     return vec4f(rgb, 1);
   }
-
-  // RGB
-  var rgb = color.rgb * display.exposure;
-  return vec4f(rgb, 1);
+  
+  return vec4f(0.0, 0.0, 0.0, 0.0);
 }
